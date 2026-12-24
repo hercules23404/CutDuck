@@ -12,16 +12,17 @@ struct GainState {
     var peakOut: Float = 0
 }
 
-/// Lowers Dia by taking over its sound while the timeline plays and replaying it quieter.
-/// Nothing is recorded, and Dia's audio is untouched the rest of the time.
-final class DiaDucker {
+/// Lowers music apps by taking over their sound while the timeline plays and replaying it
+/// quieter. Nothing is recorded, their sound is untouched the rest of the time, and if CutDuck
+/// quits or crashes macOS gives them their normal sound back.
+final class MusicDucker {
     private let state = UnsafeMutablePointer<GainState>.allocate(capacity: 1)
     private var tap: ProcessTap?
     private var retryAfter: TimeInterval = 0
 
     init() { state.initialize(to: GainState()) }
 
-    /// Called on every tick, so it also follows new Dia processes and output device changes.
+    /// Called on every tick, so it also follows apps that open or start playing mid-timeline.
     func update(ducked: Bool, level: Float, processes: AudioProcesses) {
         if !ducked {
             guard let tap else { return }
@@ -30,21 +31,20 @@ final class DiaDucker {
             return
         }
         state.pointee.target = level
-        let objects = processes.objects(of: "Dia")
+        let objects = processes.music
         if let tap {
             if objects.isEmpty { stop(); return }
             if !tap.isStale(for: objects) { return }
-            stop()  // rebuild, still lowered
-            state.pointee.gain = level
-            start(objects)
-        } else if processes.isPlaying("Dia"), ProcessInfo.processInfo.systemUptime > retryAfter,
-                  AudioPermission.isGranted {
+            start(objects, processes)  // replaces the old tap only once the new one runs, still lowered
+        } else if objects.contains(where: processes.isPlaying), AudioPermission.isGranted {
             state.pointee.gain = 1
-            start(objects)
+            start(objects, processes)
         }
     }
 
-    private func start(_ objects: [AudioObjectID]) {
+    private func start(_ objects: [AudioObjectID], _ processes: AudioProcesses) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now > retryAfter else { return }
         let state = self.state
         state.pointee.peakIn = 0
         state.pointee.peakOut = 0
@@ -53,9 +53,9 @@ final class DiaDucker {
             state.pointee.upStep = Float(1 / (0.6 * rate))
         }, render: { input, output in render(state, input, output) })
         if tap == nil {
-            retryAfter = ProcessInfo.processInfo.systemUptime + 3
+            retryAfter = now + 3
         } else {
-            log.notice("dia: lowering")
+            log.notice("music: lowering \(processes.playingMusic, privacy: .public)")
         }
     }
 
@@ -63,7 +63,7 @@ final class DiaDucker {
         guard tap != nil else { return }
         tap = nil
         let s = state.pointee
-        log.notice("dia: released, peak in \(s.peakIn), last peak out \(s.peakOut), gain \(s.gain)")
+        log.notice("music: released, peak in \(s.peakIn), last peak out \(s.peakOut), gain \(s.gain)")
     }
 }
 

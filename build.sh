@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p build
-swiftc Sources/DuckLogic.swift Tests/main.swift -o build/tests && build/tests
+swiftc Sources/DuckLogic.swift Sources/MusicApps.swift Tests/main.swift -o build/tests && build/tests
 app=build/CutDuck.app
 rm -rf "$app"; mkdir -p "$app/Contents/MacOS"
 cat > "$app/Contents/Info.plist" <<'P'
@@ -14,12 +14,11 @@ cat > "$app/Contents/Info.plist" <<'P'
 <key>CFBundleIdentifier</key><string>local.cutduck</string>
 <key>CFBundleName</key><string>CutDuck</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>14.4</string>
 <key>LSUIElement</key><true/>
-<key>NSAppleEventsUsageDescription</key><string>CutDuck turns Spotify down while your CapCut timeline plays, then back up.</string>
-<key>NSAudioCaptureUsageDescription</key><string>CutDuck listens for your CapCut timeline playing and turns Dia's sound down. Nothing is recorded or saved.</string>
+<key>NSAudioCaptureUsageDescription</key><string>CutDuck listens for your CapCut timeline playing and turns your music down. Nothing is recorded or saved.</string>
 </dict></plist>
 P
 swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx14.4" Sources/*.swift -o "$app/Contents/MacOS/CutDuck"

@@ -4,8 +4,7 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let defaults = UserDefaults.standard
     private let processes = AudioProcesses()
-    private let spotify = SpotifyDucker()
-    private let dia = DiaDucker()
+    private let music = MusicDucker()
     private let meter = TimelineMeter()
     private var logic = DuckLogic()
     private var ducked = false
@@ -19,7 +18,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let levelLabel = NSTextField(labelWithString: "")
     private let login = NSMenuItem(title: "Open at login", action: #selector(toggleLogin), keyEquivalent: "")
     private let fixAudio = NSMenuItem(title: "Allow audio access (needed)…", action: #selector(openAudioSettings), keyEquivalent: "")
-    private let fixSpotify = NSMenuItem(title: "Allow control of Spotify…", action: #selector(openAutomationSettings), keyEquivalent: "")
 
     private var enabled: Bool { defaults.bool(forKey: "enabled") }
     private var level: Float { Float(defaults.double(forKey: "level")) }
@@ -28,7 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         defaults.register(defaults: ["enabled": true, "level": 0.1])
         buildMenu()
         showState()
-        spotify.askForPermission()
         if !AudioPermission.isGranted { AudioPermission.request { log.notice("audio permission: \($0)") } }
 
         signal(SIGTERM, SIG_IGN)
@@ -47,8 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         timer?.cancel()
         meter.stop()
-        dia.stop()
-        spotify.restoreNow()
+        music.stop()
     }
 
     private func tick() {
@@ -57,25 +53,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let playing = enabled && meter.isSounding(processes)
         if !enabled { meter.stop() }
         let next = logic.update(timelinePlaying: playing, now: ProcessInfo.processInfo.systemUptime)
-        let changed = next != ducked
-        if changed {
+        if next != ducked {
             ducked = next
             log.notice("timeline \(next ? "playing" : "stopped", privacy: .public)")
             showState()
         }
-        dia.update(ducked: ducked, level: level, processes: processes)
-        // Once a second too: catches music started mid-playback, and Spotify reopened while still quiet.
-        let now = ProcessInfo.processInfo.systemUptime
-        let unfinished = ducked || defaults.object(forKey: "spotifyOriginal") != nil
-        if changed {
-            fadeEnds = now + 1.5
-            spotify.update(ducked: ducked, level: level)
-        } else if ticks % 20 == 0, unfinished, now > fadeEnds {
-            spotify.update(ducked: ducked, level: level)
-        }
+        music.update(ducked: ducked, level: level, processes: processes)
     }
-
-    private var fadeEnds: TimeInterval = 0
 
     // MARK: Menu
 
@@ -98,8 +82,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let sliderItem = NSMenuItem()
         sliderItem.view = stack
 
-        for entry in [toggle, login, fixAudio, fixSpotify] { entry.target = self }
-        menu.items = [status, .separator(), toggle, sliderItem, .separator(), fixAudio, fixSpotify, login, .separator(),
+        for entry in [toggle, login, fixAudio] { entry.target = self }
+        menu.items = [status, .separator(), toggle, sliderItem, .separator(), fixAudio, login, .separator(),
                       NSMenuItem(title: "Quit CutDuck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")]
         item.menu = menu
         updateLevelLabel()
@@ -111,7 +95,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         toggle.state = enabled ? .on : .off
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         fixAudio.isHidden = AudioPermission.isGranted
-        fixSpotify.isHidden = !spotify.permissionDenied
         status.title = !enabled ? "Off" : !AudioPermission.isGranted ? "Needs audio access to hear CapCut" : ducked ? "CapCut is playing, music lowered" : "Waiting for CapCut to play"
         let symbol = !enabled ? "speaker.slash" : ducked ? "speaker.wave.1.fill" : "music.note"
         item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "CutDuck: \(status.title)")
@@ -131,7 +114,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func levelChanged(_ slider: NSSlider) {
         defaults.set((slider.doubleValue * 100).rounded() / 100, forKey: "level")
         updateLevelLabel()
-        if ducked { spotify.update(ducked: true, level: level) }
     }
 
     @objc private func toggleLogin() {
@@ -141,10 +123,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         showState()
     }
 
-    @objc private func openAudioSettings() { openPrivacy("Privacy_ScreenCapture") }
-    @objc private func openAutomationSettings() { openPrivacy("Privacy_Automation") }
-    private func openPrivacy(_ pane: String) {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
+    @objc private func openAudioSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
     }
 }
 

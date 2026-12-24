@@ -14,8 +14,8 @@ final class TimelineMeter {
 
     /// Sound since the last call. Only listens while CapCut has its audio output open.
     func isSounding(_ processes: AudioProcesses) -> Bool {
-        let objects = processes.objects(of: "CapCut")
-        guard !objects.isEmpty, processes.isPlaying("CapCut"), AudioPermission.isGranted else { stop(); return false }
+        let objects = processes.capCut
+        guard !objects.isEmpty, objects.contains(where: processes.isPlaying), AudioPermission.isGranted else { stop(); return false }
         if let tap, tap.isStale(for: objects) { stop() }
         let now = ProcessInfo.processInfo.systemUptime
         if tap == nil, now > retryAfter {

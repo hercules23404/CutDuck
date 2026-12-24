@@ -3,7 +3,13 @@
 A small macOS menu bar app that turns your music down while your CapCut timeline
 plays, and back up when you pause.
 
-It lowers **Spotify** and the **Dia** browser.
+It lowers:
+
+- **Music apps:** Spotify, Apple Music and any other app that tells macOS it is a music app,
+  plus a list of well-known players that may not.
+- **Browsers:** Chrome, Safari, Opera and Dia.
+
+Everything else, such as calls and notifications, is left alone.
 
 ## Install
 
@@ -16,11 +22,9 @@ cd CutDuck
 open ~/Applications/CutDuck.app
 ```
 
-macOS asks for two permissions the first time:
-
-- **Control Spotify**, to change its volume.
-- **System audio recording**, to hear when CapCut is playing and to turn Dia down.
-  Nothing is recorded, saved or sent anywhere.
+macOS asks for one permission the first time, **system audio recording**. CutDuck needs it to
+hear when CapCut is playing and to turn the music down. Nothing is recorded, saved or sent
+anywhere.
 
 ## Use
 
@@ -32,29 +36,30 @@ music goes, or open it at login.
 - **Noticing playback:** CapCut keeps its audio output open even while paused, so CutDuck
   measures the sound CapCut makes, using a Core Audio process tap. Sound lowers the music at
   once. Half a second without sound brings it back.
-- **Spotify:** its own volume is changed with Apple events. The original volume is
-  saved to disk, so it can be restored after a crash.
-- **Dia:** it has no volume control, so while the timeline plays CutDuck taps its audio
-  and plays it back quieter. The rest of the time Dia's audio is untouched.
+- **Lowering the music:** while the timeline plays, CutDuck taps the sound of the music apps
+  and plays it back quieter. The rest of the time their sound is untouched, and if CutDuck
+  quits or crashes macOS gives them their normal sound back.
+- **Finding the right apps:** sound is traced to the app that owns it, including browser
+  helper processes. Safari's helper is shared with other apps, so macOS is asked whom it
+  is working for.
 
 ## Good to know
 
 - Half a second of total silence in your timeline counts as a pause.
 - Any sound from CapCut lowers the music, including clip previews.
-- Everything playing in Dia is lowered, not only music.
-- If CutDuck crashes while the music is low, Spotify stays quiet until you reopen it.
-- macOS has no public way to check the audio permission, so CutDuck uses a private
-  system call for that. A future macOS version could break it.
+- Everything playing in those browsers is lowered, including video calls in a tab.
+- Music-making apps such as GarageBand may count as music apps too.
+- macOS has no public way to check the audio permission, or to trace Safari's
+  sound, so CutDuck uses private system calls for both. A future macOS version could break them.
 - Without an Apple Development certificate the app is signed ad hoc, and macOS may ask
-  for the permissions again after each rebuild.
+  for the permission again after each rebuild.
 
 ## Other apps
 
-App names are matched by their `.app` name. To follow a different editor, change
-`"CapCut"` in `Sources/TimelineMeter.swift`. To lower a different browser, change `"Dia"` in
-`Sources/DiaDucker.swift`.
+To lower another app, add it to `Sources/MusicApps.swift`. To follow a different editor,
+change `"CapCut"` in `Sources/AudioProcesses.swift`.
 
-Not affiliated with CapCut, Spotify or The Browser Company.
+Not affiliated with CapCut or any of the apps it lowers.
 
 ## License
 

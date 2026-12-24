@@ -1,7 +1,7 @@
 import Foundation
 
 /// macOS has no public way to ask whether audio capture is allowed, and a tap without
-/// permission delivers silence instead of an error, which would mute Dia. So ask TCC directly.
+/// permission delivers silence instead of an error, which would mute the music. So ask TCC directly.
 enum AudioPermission {
     private typealias Preflight = @convention(c) (CFString, CFDictionary?) -> Int
     private typealias Request = @convention(c) (CFString, CFDictionary?, @escaping @convention(block) (Bool) -> Void) -> Void

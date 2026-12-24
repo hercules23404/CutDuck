@@ -22,32 +22,54 @@ func readString(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) ->
     return value?.takeRetainedValue() as String?
 }
 
-/// Finds an app's audio processes by where they live on disk. Browsers play sound from
-/// helper processes, and Dia's helper shares its bundle ID with Arc's, so IDs won't do.
+/// Knows which running audio processes belong to CapCut and which to music apps.
 final class AudioProcesses {
-    private var paths: [AudioObjectID: String] = [:]
+    private struct Owner { let app: String; let isMusic: Bool }
+    private var owners: [AudioObjectID: Owner] = [:]
 
     func refresh() {
         var address = propertyAddress(kAudioHardwarePropertyProcessObjectList), size: UInt32 = 0
         guard AudioObjectGetPropertyDataSize(systemObject, &address, 0, nil, &size) == noErr else { return }
         var ids = [AudioObjectID](repeating: 0, count: Int(size) / 4)
         guard AudioObjectGetPropertyData(systemObject, &address, 0, nil, &size, &ids) == noErr else { return }
-        ids = Array(ids.prefix(Int(size) / 4))
-        var next: [AudioObjectID: String] = [:]
-        for id in ids {
-            if let known = paths[id] { next[id] = known; continue }
+        var next: [AudioObjectID: Owner] = [:]
+        for id in ids.prefix(Int(size) / 4) {
+            if let known = owners[id] { next[id] = known; continue }
             guard let pid = readUInt32(id, kAudioProcessPropertyPID) else { continue }
-            var buffer = [CChar](repeating: 0, count: 4096)
-            if proc_pidpath(Int32(bitPattern: pid), &buffer, 4096) > 0 { next[id] = String(cString: buffer) }
+            next[id] = Self.owner(of: pid_t(bitPattern: pid))
         }
-        paths = next
+        owners = next
     }
 
-    func objects(of app: String) -> [AudioObjectID] {
-        paths.filter { $0.value.contains("/\(app).app/") }.keys.sorted()
+    var capCut: [AudioObjectID] { owners.filter { $0.value.app == "CapCut" }.keys.sorted() }
+    var music: [AudioObjectID] { owners.filter { $0.value.isMusic }.keys.sorted() }
+
+    func isPlaying(_ id: AudioObjectID) -> Bool { readUInt32(id, kAudioProcessPropertyIsRunningOutput) == 1 }
+
+    /// Names of the music apps with their audio output open.
+    var playingMusic: String {
+        Set(music.filter(isPlaying).compactMap { owners[$0]?.app }).sorted().joined(separator: ", ")
     }
 
-    func isPlaying(_ app: String) -> Bool {
-        objects(of: app).contains { readUInt32($0, kAudioProcessPropertyIsRunningOutput) == 1 }
+    /// Browsers play sound from helper processes inside the app, so the outermost .app is the
+    /// owner. Safari's helper lives in the system instead, and macOS knows whom it works for.
+    private static func owner(of pid: pid_t) -> Owner? {
+        var file = path(of: pid)
+        if !file.contains(".app/"), let responsible = responsiblePID?(pid), responsible > 0 { file = path(of: responsible) }
+        guard let end = file.range(of: ".app/") else { return nil }
+        let url = URL(fileURLWithPath: String(file[..<end.lowerBound]) + ".app")
+        let name = url.deletingPathExtension().lastPathComponent
+        let info = Bundle(url: url)
+        let category = info?.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
+        return Owner(app: name, isMusic: MusicApps.matches(bundleID: info?.bundleIdentifier ?? "", name: name, category: category))
     }
+
+    private static func path(of pid: pid_t) -> String {
+        var buffer = [CChar](repeating: 0, count: 4096)
+        return proc_pidpath(pid, &buffer, 4096) > 0 ? String(cString: buffer) : ""
+    }
+
+    private static let responsiblePID: (@convention(c) (pid_t) -> pid_t)? =
+        dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid")
+            .map { unsafeBitCast($0, to: (@convention(c) (pid_t) -> pid_t).self) }
 }
