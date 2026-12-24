@@ -1,0 +1,29 @@
+# Pushing a tag such as v1.2 builds the app here, in public, and publishes it with proof of
+# which commit it came from.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions: {}
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release
+      id-token: write # sign the proof of origin
+      attestations: write # store it
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the tag matches the app version
+        run: test "$GITHUB_REF_NAME" = "v$(./build.sh --version)"
+      - run: ./build.sh --package
+      - run: cd build && shasum -a 256 CutDuck.zip > CutDuck.zip.sha256
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: build/CutDuck.zip
+      - run: gh release create "$GITHUB_REF_NAME" build/CutDuck.zip build/CutDuck.zip.sha256 --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

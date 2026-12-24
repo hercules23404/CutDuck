@@ -20,7 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let fixAudio = NSMenuItem(title: "Allow audio access (needed)…", action: #selector(openAudioSettings), keyEquivalent: "")
 
     private var enabled: Bool { defaults.bool(forKey: "enabled") }
-    private var level: Float { Float(defaults.double(forKey: "level")) }
+    /// Clamped, so a bad saved value can never make the music louder.
+    private var level: Float { Float(min(max(defaults.double(forKey: "level"), 0), 0.6)) }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         defaults.register(defaults: ["enabled": true, "level": 0.1])
