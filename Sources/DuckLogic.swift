@@ -19,3 +19,9 @@ struct DuckLogic {
 
     mutating func reset() { ducked = false; lastActive = -.infinity }
 }
+
+/// The player volume that sounds like `level` (0...1) of the original. Spotify's loudness goes
+/// with the cube of its volume (measured: 50 gives 12%, 75 gives 41%), so its curve is 3.
+func playerVolume(original: Int, level: Float, curve: Float) -> Int {
+    Int((Float(original) * pow(level, 1 / curve)).rounded())
+}

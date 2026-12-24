@@ -11,7 +11,7 @@ not in a public issue. Only the latest version gets fixes.
 - It hears the sound of CapCut and of the music apps it lowers, only to measure and
   replay it. Sound stays in memory for a moment and is never saved.
 - It has no networking code, collects nothing and has no third-party dependencies.
-- It saves only its own settings: on or off, and how low the music goes.
+- It saves only its own settings, and your player's volume while the music is lowered.
 - It runs as you, without administrator rights, and with Apple's hardened runtime.
 - It isn't sandboxed, because it has to see which app a sound comes from.
 
