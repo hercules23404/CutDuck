@@ -13,7 +13,22 @@ Everything else, such as calls and notifications, is left alone.
 
 ## Install
 
-You need macOS 14.4 or later and Xcode (or its command line tools).
+CutDuck is free and needs macOS 14.4 or later, on Apple silicon or Intel.
+
+### Download
+
+1. Get **CutDuck.zip** from the [latest release](https://github.com/hercules23404/CutDuck/releases/latest),
+   unzip it and move CutDuck to your Applications folder.
+2. Open it. macOS will say it can't verify the app, because CutDuck isn't registered with
+   Apple's paid developer program. Click **Done**.
+3. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+
+You only do this once per version. To check your download first, see [SECURITY.md](SECURITY.md).
+
+### Or build it yourself
+
+This avoids the warning and takes about a minute. It needs Apple's free command line tools
+(`xcode-select --install`).
 
 ```bash
 git clone https://github.com/hercules23404/CutDuck.git
@@ -21,6 +36,8 @@ cd CutDuck
 ./build.sh
 open ~/Applications/CutDuck.app
 ```
+
+### First run
 
 macOS asks for one permission the first time, **system audio recording**. CutDuck needs it to
 hear when CapCut is playing and to turn the music down. Nothing is recorded, saved or sent
@@ -51,8 +68,16 @@ music goes, or open it at login.
 - Music-making apps such as GarageBand may count as music apps too.
 - macOS has no public way to check the audio permission, or to trace Safari's
   sound, so CutDuck uses private system calls for both. A future macOS version could break them.
-- Without an Apple Development certificate the app is signed ad hoc, and macOS may ask
-  for the permission again after each rebuild.
+- macOS may ask for the audio permission again after you update.
+
+## Uninstall
+
+Quit CutDuck from its menu and move it to the Trash. If you turned on "Open at login", turn
+it off first.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Other apps
 
