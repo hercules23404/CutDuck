@@ -24,7 +24,7 @@ func readString(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) ->
 
 /// Knows which running audio processes belong to CapCut and which to music apps.
 final class AudioProcesses {
-    private struct Owner { let app: String; let isMusic: Bool }
+    private struct Owner { let app: String; let bundleID: String; let isMusic: Bool }
     private var owners: [AudioObjectID: Owner] = [:]
 
     func refresh() {
@@ -42,7 +42,11 @@ final class AudioProcesses {
     }
 
     var capCut: [AudioObjectID] { owners.filter { $0.value.app == "CapCut" }.keys.sorted() }
-    var music: [AudioObjectID] { owners.filter { $0.value.isMusic }.keys.sorted() }
+    /// Music apps whose sound has to be tapped: all but the players lowered by their own volume.
+    var music: [AudioObjectID] {
+        owners.filter { $0.value.isMusic && !selfLowered.contains($0.value.bundleID) }.keys.sorted()
+    }
+    var selfLowered: Set<String> = []
 
     func isPlaying(_ id: AudioObjectID) -> Bool { readUInt32(id, kAudioProcessPropertyIsRunningOutput) == 1 }
 
@@ -61,7 +65,8 @@ final class AudioProcesses {
         let name = url.deletingPathExtension().lastPathComponent
         let info = Bundle(url: url)
         let category = info?.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
-        return Owner(app: name, isMusic: MusicApps.matches(bundleID: info?.bundleIdentifier ?? "", name: name, category: category))
+        return Owner(app: name, bundleID: info?.bundleIdentifier ?? "",
+                     isMusic: MusicApps.matches(bundleID: info?.bundleIdentifier ?? "", name: name, category: category))
     }
 
     private static func path(of pid: pid_t) -> String {

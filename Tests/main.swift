@@ -21,4 +21,8 @@ check(music("com.example.player", "Some Player", "public.app-category.music"), "
 check(music("com.example.tidal", "TIDAL"), "known players are lowered by name")
 check(!music("com.lemon.lvoverseas", "CapCut", "public.app-category.video"), "CapCut is never lowered")
 check(!music("net.whatsapp.WhatsApp", "WhatsApp", "public.app-category.social-networking"), "calls are left alone")
+check(playerVolume(original: 100, level: 0.1, curve: 3) == 46, "Spotify: a tenth as loud is volume 46")
+check(playerVolume(original: 50, level: 0.1, curve: 3) == 23, "Spotify: lowering is relative to your volume")
+check(playerVolume(original: 80, level: 0, curve: 3) == 0, "silent is silent")
+check(playerVolume(original: 80, level: 0.1, curve: 1) == 8, "linear player")
 exit(failures == 0 ? 0 : 1)

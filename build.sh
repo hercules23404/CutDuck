@@ -3,7 +3,7 @@
 # ./build.sh --package  test and build the public download, build/CutDuck.zip (installs nothing)
 set -euo pipefail
 cd "$(dirname "$0")"
-version=1.2
+version=1.2.1
 package=false
 case "${1:-}" in
   "") ;;
@@ -37,6 +37,7 @@ cat > "$app/Contents/Info.plist" <<P
 <key>CFBundleVersion</key><string>$version</string>
 <key>LSMinimumSystemVersion</key><string>14.4</string>
 <key>LSUIElement</key><true/>
+<key>NSAppleEventsUsageDescription</key><string>CutDuck turns your music player down while your CapCut timeline plays, then back up.</string>
 <key>NSAudioCaptureUsageDescription</key><string>CutDuck listens for your CapCut timeline playing and turns your music down. Nothing is recorded or saved.</string>
 </dict></plist>
 P
@@ -50,10 +51,10 @@ done
 lipo -create $binaries -output "$app/Contents/MacOS/CutDuck"
 
 # The hardened runtime stops other software from injecting code into CutDuck and using its
-# audio permission.
+# audio permission. Controlling music players needs an explicit entitlement under it.
 if $package; then
   # Signed without an identity: a developer certificate would put its owner's email in the app.
-  codesign --force --options runtime --sign - "$app"
+  codesign --force --options runtime --entitlements CutDuck.entitlements --sign - "$app"
   codesign --verify --strict "$app"
   rm -f build/CutDuck.zip
   ditto -c -k --keepParent "$app" build/CutDuck.zip
@@ -61,7 +62,7 @@ if $package; then
 else
   # Your own certificate, if you have one, keeps the audio permission after a rebuild.
   identity=$(security find-identity -v -p codesigning | awk '/Apple Development/{print $2; exit}')
-  codesign --force --options runtime --sign "${identity:--}" "$app"
+  codesign --force --options runtime --entitlements CutDuck.entitlements --sign "${identity:--}" "$app"
   mkdir -p ~/Applications
   if pkill -TERM -x CutDuck; then sleep 1; fi
   rm -rf ~/Applications/CutDuck.app

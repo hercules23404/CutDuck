@@ -39,9 +39,11 @@ open ~/Applications/CutDuck.app
 
 ### First run
 
-macOS asks for one permission the first time, **system audio recording**. CutDuck needs it to
-hear when CapCut is playing and to turn the music down. Nothing is recorded, saved or sent
-anywhere.
+macOS asks for these permissions. Nothing is recorded, saved or sent anywhere.
+
+- **System audio recording**, to hear when CapCut is playing and to turn browsers and most
+  music apps down.
+- **Control of Spotify or Apple Music**, if you use them, to change their volume.
 
 ## Use
 
@@ -53,9 +55,11 @@ music goes, or open it at login.
 - **Noticing playback:** CapCut keeps its audio output open even while paused, so CutDuck
   measures the sound CapCut makes, using a Core Audio process tap. Sound lowers the music at
   once. Half a second without sound brings it back.
-- **Lowering the music:** while the timeline plays, CutDuck taps the sound of the music apps
-  and plays it back quieter. The rest of the time their sound is untouched, and if CutDuck
-  quits or crashes macOS gives them their normal sound back.
+- **Spotify and Apple Music:** their own volume is lowered, then put back. The original is saved
+  to disk so it can be restored after a crash.
+- **Everything else:** while the timeline plays, CutDuck taps the app's sound and plays it back
+  quieter. The rest of the time it is untouched, and if CutDuck quits or crashes macOS
+  gives the app its normal sound back.
 - **Finding the right apps:** sound is traced to the app that owns it, including browser
   helper processes. Safari's helper is shared with other apps, so macOS is asked whom it
   is working for.
@@ -64,6 +68,11 @@ music goes, or open it at login.
 
 - Half a second of total silence in your timeline counts as a pause.
 - Any sound from CapCut lowers the music, including clip previews.
+- Volume mixer apps, such as Vorssaint or SoundSource, play their own copy of an app's sound.
+  Spotify and Apple Music work with them. A browser or other app may not get quieter if you
+  changed its volume in the mixer.
+- If CutDuck crashes while the music is low, Spotify or Apple Music stays quiet until you
+  reopen CutDuck.
 - Everything playing in those browsers is lowered, including video calls in a tab.
 - Music-making apps such as GarageBand may count as music apps too.
 - macOS has no public way to check the audio permission, or to trace Safari's
